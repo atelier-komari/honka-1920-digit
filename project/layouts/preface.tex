@@ -1,36 +1,140 @@
-% layouts/preface.tex —— 前言（緒言）版面（占位：还没有原书前言的图，尺寸都是估的）
+% layouts/preface.tex —— 前言版面（原书题为“例言”）
 %
-%   版框与正文相同，但不分段；框内只有一栏，在框内居中。
-%   字号 12pt，行距 1.8 字，每行 48 字，每页 18 行。
-%   页码的位置和样式与正文相同，页码另起（main.tex 里从 1 起）。
+% 尺寸量自影印本例言第四页的照片，量法和数值见 docs/版式.md。
+% 以下倍数都以正文字号（9.5pt）为 1zw，假定例言的版框与正文的一样大。
+%   单线版框，不分段。
+%   大字（正文段落）：2.11zw，每行 28 字，行距 2.74zw，段首不缩进。
+%   小字（年表等）：1.45zw，每行 40 字，行尾与大字对齐，行距 2.3zw。
+%   框外书口一侧竖排柱（如“本化聖典大辭林例言”），页码在框的书口侧上角。
+%   页码另起（main.tex 里从 1 起）。
 %
 % 前言文件里用到的命令：
-%   \prefacetitle{标题}          标题：缩进 3 字，粗体，后空一行
-%   \prefacesign{日期}{署名}     文末：日期缩进 2 字；署名另起一行，压到行尾
+%   \prefacehashira{文字}          框外的柱，从这一页起每页都排
+%   \prefacetitle{标题}            标题：缩进 3 字，粗体，后空一行
+%   \prefaceheading{标题}          文中的小标题：缩进 4 字
+%   prefacesmall 环境               小字部分（年表等）
+%   \keika{事项}{日期}              小字年表的一行：“一”、事项（均摊到 4 字，加 ●）、日期
+%   \keikanote{文字}                年表的附注：缩进 4 字，加 ●
+%   \prefaceitem{文字}              “■”起头的条目，转行缩进 1 字
+%   \prefacesign{日期}{署名}        文末：日期缩进 2 字；署名另起一行，压到行尾
 
 % 版面名、每页栏数、是否编页码
 \honka@newlayout{preface}{1}{true}
 
+% 以下长度在 setup 里按正文字号换算
+\newdimen\honka@pre@small        % 小字字号
+\newdimen\honka@pre@smallskip    % 小字行距
+\newdimen\honka@pre@smallgap     % 大字转小字时多空出的距离
+\newdimen\honka@pre@headgap      % 小标题前多空出的距离
+\newdimen\honka@pre@rule         % 单线版框的粗细
+\newdimen\honka@pre@first        % 首行字心到框外缘右边的距离
+\newdimen\honka@pre@span         % 一页首行字心到末行字心的最大距离
+\newdimen\honka@pre@hashira@size % 柱的字号
+\newdimen\honka@pre@hashira@skip % 柱的字间距
+\newdimen\honka@pre@hashira@gap  % 框外缘到柱
+\newdimen\honka@pre@hashira@drop % 框外缘顶边到柱首字
+\newdimen\honka@pre@nombre@size  % 页码字号
+\newdimen\honka@pre@nombre@gap   % 页码底边到框顶
+\newdimen\honka@pre@nombre@inset % 页码从框的书口侧边缘往里缩
+
+\let\honka@pre@hashira\@empty
+
 \def\honka@L@preface@setup{%
-  \honka@setsize{12pt}{21.6pt}%
-  \honka@setgrid{48\zw}{\honka@lines{18}}%
-  \honka@centercol
+  \normalsize
+  \global\honka@pre@small=1.45\zw
+  \global\honka@pre@smallskip=2.3\zw
+  \global\honka@pre@smallgap=0.5\zw
+  \global\honka@pre@headgap=0.3\zw
+  \global\honka@pre@rule=0.2\zw
+  \global\honka@pre@first=3.65\zw
+  \global\honka@pre@span=37.2\zw
+  \global\honka@pre@hashira@size=0.85\zw
+  \global\honka@pre@hashira@skip=0.42\zw
+  \global\honka@pre@hashira@gap=0.4\zw
+  \global\honka@pre@hashira@drop=11.6\zw
+  \global\honka@pre@nombre@size=0.86\zw
+  \global\honka@pre@nombre@gap=0.35\zw
+  % 原书页码的括号是半角的；这里用全角括号，括号的墨迹本来就离字框边半个字，
+  % 所以字框直接贴到框的书口侧边缘，墨迹位置与照片一致
+  \global\honka@pre@nombre@inset=\z@
+  % 换成大字。此后 \zw 是大字的字宽
+  \honka@setsize{2.11\zw}{2.74\zw}%
+  \global\parindent=\z@
+  \honka@setgrid{28\zw}{\topskip+\honka@pre@span}%
+  % 栏盒子的位置：行在框内上下居中；首行字心离框外缘右边 \honka@pre@first
+  \global\honka@col@dx=\dimexpr\honka@pre@first-\topskip\relax
+  \global\honka@col@dy=\dimexpr(\honka@frame@ht-\textwidth)/2\relax
 }
 
 \def\honka@L@preface@build{%
+  \honka@nombre@size=\honka@pre@nombre@size
+  \honka@nombre@gap=\honka@pre@nombre@gap
+  \honka@nombre@inset=\honka@pre@nombre@inset
   \honka@makepage{%
-    \honka@putframe{}%
+    \honka@putsingleframe{\honka@pre@rule}%
     \honka@putcol\honka@col@i
+    \honka@pre@puthashira
     \honka@putnombre
   }}
 
-% 标题放大到 1.25 倍，但行距不变，保持网格
+% 柱：竖排，框外书口一侧
+\def\honka@pre@puthashira{%
+  \ifx\honka@pre@hashira\@empty\else
+    \setbox\z@\hbox{\tate\honka@heavy
+      \fontsize{\honka@pre@hashira@size}{\honka@pre@hashira@size}\selectfont
+      \ltjsetparameter{kanjiskip={\honka@pre@hashira@skip}}%
+      \honka@pre@hashira}%
+    \setbox\z@\hbox{\box\z@}%
+    \if@honka@leftpage
+      \honka@putr{\honka@frame@x-\honka@pre@hashira@gap}
+        {\honka@frame@y+\honka@pre@hashira@drop}{\box\z@}%
+    \else
+      \honka@put{\honka@frame@x+\honka@frame@wd+\honka@pre@hashira@gap}
+        {\honka@frame@y+\honka@pre@hashira@drop}{\box\z@}%
+    \fi
+  \fi}
+
+\newcommand\prefacehashira[1]{\gdef\honka@pre@hashira{#1}}
+
+% 标题放大到 1.25 倍，但行距不变
 \newcommand\prefacetitle[1]{%
   \par
   \noindent\hspace*{3\zw}%
   {\honka@heavy\fontsize{1.25\zw}{\baselineskip}\selectfont #1}%
   \par
   \vskip\baselineskip}
+
+% 小标题：照片里与前一行的距离比行距多 0.3zw
+\newcommand\prefaceheading[1]{%
+  \par
+  \vskip\honka@pre@headgap
+  \noindent\hspace*{4\zw}#1\par}
+
+% 小字部分。照片里大字行到第一行小字约 2.8zw，比小字行距多 0.5zw。
+% 每行 40 字，比大字的行短一点，行尾与大字对齐，多出的长度空在行首。
+% 首行带傍点时，大字行的深度加上小字行的高度会超过行距，TeX 改用 \lineskip，
+% 行距就多出 0.3zw；所以这里把 \lineskiplimit 设成负无穷，行距始终取 \baselineskip
+\newenvironment{prefacesmall}{%
+  \par
+  \vskip\honka@pre@smallgap
+  \lineskiplimit=-\maxdimen
+  \fontsize{\honka@pre@small}{\honka@pre@smallskip}\selectfont
+  \leftskip=\dimexpr\hsize-40\zw\relax
+}{\par}
+
+% 年表：照片里“一”比“■”条目低 2 字，事项占 4 字，空 1 字接日期
+\newcommand\keika[2]{%
+  \par
+  \noindent\hspace*{2\zw}一\kintou[●]{4\zw}{#1}\hspace{1\zw}#2\par}
+
+\newcommand\keikanote[1]{%
+  \par
+  \noindent\hspace*{4\zw}\kenten[●]{#1}\par}
+
+\newcommand\prefaceitem[1]{%
+  \par
+  \noindent\hangindent=1\zw\hangafter=1
+  ■#1\par}
 
 \newcommand\prefacesign[2]{%
   \par

@@ -319,7 +319,16 @@
         \number\honka@frame@outer, \number\honka@frame@gap, \number\honka@frame@inner,
         "#1"))}}}}}
 
-% 页码：框外上方，靠书口一侧
+% 单线版框：外缘与标准版框相同，只画一道粗 #1 的线
+\def\honka@putsingleframe#1{%
+  \honka@put{\honka@frame@x}{\honka@frame@y}{%
+    \hbox{\pdfextension literal{\directlua{
+      tex.sprint(honka.frame_literal(
+        \number\honka@frame@wd, \number\honka@frame@ht,
+        \number\dimexpr#1\relax, 0, 0, ""))}}}}}
+
+% 页码：框外上方，靠书口一侧。
+% 位置由 \honka@nombre@gap、\honka@nombre@inset 定，版面的 build 里可以临时改
 \def\honka@putnombre{%
   \setbox\z@\hbox{\honka@nombrefont （\directlua{honka.nombre(\the\c@page)}）}%
   \if@honka@leftpage
@@ -370,5 +379,11 @@
 % 傍点：\kenten[点]{文字}，默认芝麻点“﹅”，逐字加一个 ruby
 \newcommand\kenten[2][﹅]{%
   \directlua{honka.kenten("\luaescapestring{#2}", "\luaescapestring{#1}")}}
+
+% 均等割り：\kintou[傍点]{宽度}{文字}，把文字均匀摊到给定宽度里。
+% 例：\kintou[●]{4\zw}{創始} 排成“創　　始”，每字旁加 ●
+\newcommand\kintou[3][]{%
+  \hbox to\dimexpr#2\relax{%
+    \directlua{honka.spread("\luaescapestring{#3}", "\luaescapestring{#1}")}}}
 
 \endinput

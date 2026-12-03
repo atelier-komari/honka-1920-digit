@@ -3,7 +3,7 @@
 -- 全书共用的部分：
 --   1. 页码：阿拉伯数字转成逐位汉数字，并按从右往左的读序倒排。
 --   2. 版框：按给定尺寸生成 PDF 绘图指令（外粗线、内细线、四角斜接、段间线）。
---   3. 傍点。
+--   3. 傍点、均等割り。
 -- 各版面自己的 Lua 代码放在 layouts/ 下（如正文的柱在 layouts/body.lua）。
 
 honka = honka or {}
@@ -26,7 +26,7 @@ end
 --   w, h   ：框外缘的宽和高
 --   t1     ：外粗线粗细
 --   gap    ：外粗线与内细线之间的空隙
---   t3     ：内细线、段间线、四角斜线的粗细
+--   t3     ：内细线、段间线、四角斜线的粗细；为 0 时只画外粗线（单线框）
 --   rules  ：段间线距框外缘顶边的距离（逗号分隔）
 -- 所有长度单位都是 sp
 local sp2bp = 72 / 72.27 / 65536
@@ -42,18 +42,20 @@ function honka.frame_literal(w, h, t1, gap, t3, rules)
   p[#p + 1] = string.format("0 %s %s %s re %s %s %s %s re f*",
     bp(-h), bp(w), bp(h),
     bp(t1), bp(-h + t1), bp(w - 2 * t1), bp(h - 2 * t1))
-  -- 内细线
-  p[#p + 1] = string.format("%s w %s %s %s %s re S",
-    bp(t3), bp(d), bp(-h + d), bp(w - 2 * d), bp(h - 2 * d))
-  -- 四角斜接线（额缘罫的“留め”）
-  p[#p + 1] = string.format("0 0 m %s %s l S", bp(d), bp(-d))
-  p[#p + 1] = string.format("%s 0 m %s %s l S", bp(w), bp(w - d), bp(-d))
-  p[#p + 1] = string.format("0 %s m %s %s l S", bp(-h), bp(d), bp(-h + d))
-  p[#p + 1] = string.format("%s %s m %s %s l S", bp(w), bp(-h), bp(w - d), bp(-h + d))
-  -- 段间线：两端接到内细线
-  for y in string.gmatch(rules or "", "[^,]+") do
-    local yy = tonumber(y)
-    p[#p + 1] = string.format("%s %s m %s %s l S", bp(d), bp(-yy), bp(w - d), bp(-yy))
+  if t3 > 0 then
+    -- 内细线
+    p[#p + 1] = string.format("%s w %s %s %s %s re S",
+      bp(t3), bp(d), bp(-h + d), bp(w - 2 * d), bp(h - 2 * d))
+    -- 四角斜接线（额缘罫的“留め”）
+    p[#p + 1] = string.format("0 0 m %s %s l S", bp(d), bp(-d))
+    p[#p + 1] = string.format("%s 0 m %s %s l S", bp(w), bp(w - d), bp(-d))
+    p[#p + 1] = string.format("0 %s m %s %s l S", bp(-h), bp(d), bp(-h + d))
+    p[#p + 1] = string.format("%s %s m %s %s l S", bp(w), bp(-h), bp(w - d), bp(-h + d))
+    -- 段间线：两端接到内细线
+    for y in string.gmatch(rules or "", "[^,]+") do
+      local yy = tonumber(y)
+      p[#p + 1] = string.format("%s %s m %s %s l S", bp(d), bp(-yy), bp(w - d), bp(-yy))
+    end
   end
   p[#p + 1] = "Q"
   return table.concat(p, " ")
@@ -68,6 +70,21 @@ function honka.kenten(s, mark)
     dots[#dots + 1] = mark
   end
   tex.sprint("\\ltjruby{" .. table.concat(base, "|") .. "}{" .. table.concat(dots, "|") .. "}")
+end
+
+-- 均等割り：字与字之间插 \hfill，由外面的定宽盒子摊开；
+-- mark 非空时每字加一个傍点
+function honka.spread(s, mark)
+  local t = {}
+  for _, c in utf8.codes(s) do
+    local ch = utf8.char(c)
+    if mark and mark ~= "" then
+      t[#t + 1] = "\\ltjruby{" .. ch .. "}{" .. mark .. "}"
+    else
+      t[#t + 1] = ch
+    end
+  end
+  tex.sprint(table.concat(t, "\\hfill "))
 end
 
 return honka
