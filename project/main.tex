@@ -1,15 +1,22 @@
 % main.tex —— 《本化聖典大辭林》复刻排版（草稿）
 %
-% 版面在 honka.cls，条目标记在 honka-entry.sty，正文在 content/ 下。
+% 全书由几类版面拼成。版面定义在 layouts/ 下，内容在 content/ 下。
+% \honkalayout 切换版面，可选参数是这一版面的起始页码。
+% 左右页按物理页序号定：奇数为左页，偶数为右页。编页码的版面在
+% 页码奇偶与左右页对不上时，自动补一张空白页。
 \documentclass{honka}
-\usepackage{honka-entry}
+\honkaloadlayouts{cover,preface,body}
 
 \begin{document}
 
-% 页码从 556 起，与手上的扫描页（556、557）对照方便；
-% 偶数页为右页，奇数页为左页
-\setcounter{page}{556}
+\honkalayout{cover}
+\input{content/cover}
 
-\input{content/e}
+\honkalayout[1]{preface}
+\input{content/preface}
+
+% 正文页码从 556 起，与手上的扫描页（556、557）对照方便
+\honkalayout[556]{body}
+\input{content/body/e}
 
 \end{document}

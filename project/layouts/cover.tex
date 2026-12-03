@@ -1,0 +1,56 @@
+% layouts/cover.tex —— 封面版面（占位：还没有原书封面的图，尺寸都是估的）
+%
+%   版框与正文相同，但不分段；框内只有一栏。
+%   各块在左右方向（竖排的行间方向）等距排开。
+%   不编页码，也不占页码。
+%
+% 封面文件里用到的命令，按从右到左的顺序写：
+%   \covereditor{编者}          靠上
+%   \covertitle{书名}{卷次}     居中，书名用大字，卷次可以留空
+%   \coverpublisher{发行者}     靠下
+
+% 版面名、每页栏数、是否编页码
+\honka@newlayout{cover}{1}{false}
+
+\newdimen\honka@cover@pad  % 内细线到内容的留白
+
+\def\honka@L@cover@setup{%
+  \honka@basegrid
+  \global\honka@cover@pad=3\zw
+  \honka@setgrid
+    {\honka@frame@ht-2\honka@frame@thick-2\honka@cover@pad}
+    {\honka@frame@wd-2\honka@frame@thick-2\honka@cover@pad}%
+  \honka@centercol
+  \global\parindent=\z@
+  % 页首的 glue 会被分页器丢掉。先放一条高度为 0 的线，
+  % 第一块前面的 \vfil 才能留下
+  \hrule\@height\z@\nobreak
+}
+
+\def\honka@L@cover@build{%
+  \honka@makepage{%
+    \honka@putframe{}%
+    \honka@putcol\honka@col@i
+  }}
+
+% 每块前补一个 \vfil。换版面时 \clearpage 会在最后再补一个 \vfil，
+% 所以块与块、块与两边的距离都相等
+\def\honka@coverblock{\par\vfil}
+
+\newcommand\covereditor[1]{%
+  \honka@coverblock
+  {\raggedright\honka@size{1.4}\hspace*{6\zw}#1\par}}
+
+\newcommand\covertitle[2]{%
+  \honka@coverblock
+  {\centering\honka@heavy\honka@size{3}#1%
+    \if\relax\detokenize{#2}\relax\else
+      \hspace{1\zw}{\honka@size{0.5}#2}%
+    \fi
+    \par}}
+
+\newcommand\coverpublisher[1]{%
+  \honka@coverblock
+  {\raggedleft\honka@size{1.4}#1\hspace*{6\zw}\par}}
+
+\endinput

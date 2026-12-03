@@ -1,0 +1,82 @@
+% layouts/body.tex —— 正文版面（数值来源见 docs/版式.md）
+%
+%   一页 = 一个版框，框内上中下三段，段与段之间用细线隔开；
+%   每段竖排 25 行，每行 20 字（基本网格）；
+%   框外靠书口一侧，每段上方写“柱”（该段出现的条目的假名前三字）；
+%   框外上方靠书口一侧写页码。
+%
+%   一段是一栏：LaTeX 的分页器每填满一“页”，其实是填满一段。
+%   凑满三段，由 \honka@L@body@build 拼成一个物理页。
+%   柱由 layouts/body.lua 扫描每段字形上的条目属性得到。
+%   条目标记（\entry 等）在 layouts/body-entry.tex。
+
+% 版面名、每页栏数、是否编页码
+\honka@newlayout{body}{3}{true}
+
+\newattribute\honka@entryattr
+\honka@entryattr=0
+\directlua{require("layouts/body.lua")}
+
+\newdimen\honka@hashira@gap   % 框外缘到柱的距离
+\newdimen\honka@hashira@drop  % 段顶到柱首字的距离
+\newdimen\honka@ruby@room     % 版心顶边（物理右缘）到首行字面的空当，留给 ruby
+
+\def\honka@hashirafont{\honka@heavy\honka@size{0.85}}
+\def\honka@hashirasep{\hspace{1\zw}}
+\def\honka@labelfont{\honka@size{0.65}}  % 见出し的分类、引文后的“（文）”
+
+\def\honka@L@body@setup{%
+  \honka@basegrid
+  \global\honka@hashira@gap=0.3\zw
+  \global\honka@hashira@drop=3.3\zw
+  % jlreq 竖排时 \topskip = 1zw，而字身在基线两侧各占 0.5zw，
+  % 所以版心右缘到首行字面之间空出 0.5zw
+  \global\honka@ruby@room=\dimexpr\topskip-0.5\zw\relax
+}
+
+% 收到一段：记下这一段的柱
+\def\honka@L@body@column{%
+  \directlua{honka.collect_hashira(255, \the\honka@ncol)}}
+
+\def\honka@L@body@build{%
+  \honka@makepage{%
+    \honka@putframe{%
+      \number\dimexpr\honka@tier@top{1}-\honka@frame@inner/2\relax,%
+      \number\dimexpr\honka@tier@top{2}-\honka@frame@inner/2\relax}%
+    \honka@puttier{0}\honka@col@i
+    \honka@puttier{1}\honka@col@ii
+    \honka@puttier{2}\honka@col@iii
+    \honka@puthashira{0}{1}%
+    \honka@puthashira{1}{2}%
+    \honka@puthashira{2}{3}%
+    \honka@putnombre
+  }}
+
+\def\honka@L@body@shipped{\directlua{honka.clear_hashira()}}
+
+% 第 #1 段：竖排盒子 #2 的右缘对齐版心右缘（首行在最右）
+\def\honka@puttier#1#2{%
+  \ifvoid#2\else
+    \honka@putr
+      {\honka@frame@x+\honka@frame@wd-\honka@frame@thick-\honka@pad@h+\honka@ruby@room}
+      {\honka@frame@y+\honka@tier@top{#1}+\honka@pad@v}
+      {\hbox{\box#2}}%
+  \fi}
+
+% 第 #1 段的柱（Lua 中的段号为 #2）
+\def\honka@puthashira#1#2{%
+  \setbox\z@\hbox{\tate\honka@hashirafont\directlua{honka.print_hashira(#2)}}%
+  \setbox\z@\hbox{\box\z@}%
+  \ifdim\wd\z@>\z@
+    \if@honka@leftpage
+      \honka@putr{\honka@frame@x-\honka@hashira@gap}
+        {\honka@frame@y+\honka@tier@top{#1}+\honka@hashira@drop}{\box\z@}%
+    \else
+      \honka@put{\honka@frame@x+\honka@frame@wd+\honka@hashira@gap}
+        {\honka@frame@y+\honka@tier@top{#1}+\honka@hashira@drop}{\box\z@}%
+    \fi
+  \fi}
+
+\input{layouts/body-entry.tex}
+
+\endinput
