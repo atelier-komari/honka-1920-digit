@@ -1,0 +1,27 @@
+{
+  "条目": {
+    "scope": "tex,latex",
+    "prefix": "entry",
+    "body": ["\entry{${1:读音}}{${2:表记}}{${3:分类}}", "${4:释义}", "", "$0"]
+  },
+  "引文": {
+    "scope": "tex,latex",
+    "prefix": "inyou",
+    "body": ["\begin{inyou}", "${1:引文}\bun", "\end{inyou}", "$0"]
+  },
+  "和歌": {
+    "scope": "tex,latex",
+    "prefix": "waka",
+    "body": ["\waka{${1:歌}}{${2:作者}\warichu{${3:出典}}}", "$0"]
+  },
+  "ルビ": {
+    "scope": "tex,latex",
+    "prefix": "ruby",
+    "body": ["\ruby{${1:亲字}}{${2:ルビ}}$0"]
+  },
+  "割注": {
+    "scope": "tex,latex",
+    "prefix": "warichu",
+    "body": ["\warichu{${1:割注}}$0"]
+  }
+}

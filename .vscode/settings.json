@@ -1,0 +1,7 @@
+{
+    "[latex]": {
+        "editor.suggest.showSnippets": true,
+        "editor.suggest.showWords": false,
+    },
+    "files.eol": "\n",
+}

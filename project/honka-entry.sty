@@ -1,0 +1,88 @@
+% honka-entry.sty —— 条目标记
+%
+% 正文文件里用到的命令都在这里定义：
+%   \entry[柱用键]{读音}{表记}{分类}   见出し（两行取，即占两行宽，居中）
+%   inyou 环境                         经文等引文，整块缩进 1 字
+%   \bun                               引文结尾的小字“（文）”
+%   \waka{歌}{署名}                    和歌：缩进 1 字，署名压到行尾
+%   \kenten[点]{文字}                  傍点，默认芝麻点“﹅”
+%   \miyo{读音}{表记}                  参见：「读音」（表记）を見よ。
+%   \ruby{亲字}{ルビ}                  luatexja-ruby 提供；单字分组用 | 分隔
+%   \warichu{文字}                     jlreq 提供的割注
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{honka-entry}[2026/12/03 v0.1 draft]
+
+% ------------------------------------------------------------------
+% 见出し
+%   扫描图里见出し行前后各多出半个行距，整行正好占两个行距（两行取），
+%   所以网格不会乱。行首“■”，读音用粗体，表记加括号，分类压到行尾。
+%   分类可写多个，用逗号分隔：{法相,術語} → 〔法相〕〔術語〕
+% ------------------------------------------------------------------
+\def\honka@midashiskip{\vskip0.5\baselineskip\relax}
+
+\newcommand\entry[4][]{%
+  \par
+  \honka@midashiskip
+  % 从这里起，直到下一个条目，所有字形都带这个条目的编号（供柱使用）
+  \global\honka@entryattr=\directlua{tex.sprint(honka.new_entry(
+    "\luaescapestring{#2}", "\luaescapestring{#1}"))}\relax
+  \noindent
+  {\honka@heavy ■#2}%
+  \if\relax\detokenize{#3}\relax\else\hspace{0.5\zw}（#3）\fi
+  \hfill
+  {\honka@labelfont\honka@labels{#4}}\hspace*{0.5\zw}%
+  \par
+  \nobreak
+  \honka@midashiskip
+}
+
+% 分类标签：逗号分隔，逐个加〔〕
+\def\honka@labels#1{\@for\honka@tmp:=#1\do{〔\honka@tmp〕}}
+
+% ------------------------------------------------------------------
+% 引文：整块缩进 1 字，段首不再缩进；
+% \end{inyou} 后面不空行时，后文接着排、不缩进（扫描图如此）
+% ------------------------------------------------------------------
+\newenvironment{inyou}{%
+  \list{}{%
+    \leftmargin=1\zw
+    \rightmargin=\z@
+    \listparindent=\z@
+    \itemindent=\z@
+    \topsep=\z@
+    \partopsep=\z@
+    \parsep=\z@
+    \itemsep=\z@
+  }%
+  \item\relax
+}{\endlist}
+
+\newcommand\bun{{\honka@labelfont （文）}}
+
+% ------------------------------------------------------------------
+% 和歌：缩进 1 字，署名压到最后一行的行尾；
+% 行尾放不下时署名另起一行，仍然压到行尾（TeXbook 里 \signed 的做法）
+% ------------------------------------------------------------------
+\newcommand\waka[2]{%
+  \par
+  \begin{inyou}%
+    #1\unskip
+    \nobreak\hfil\penalty50\hskip2\zw\hbox{}\nobreak\hfil
+    \mbox{#2}\hspace*{1\zw}%
+    \parfillskip=\z@
+    \par
+  \end{inyou}%
+}
+
+% ------------------------------------------------------------------
+% 傍点：逐字加一个 ruby
+% ------------------------------------------------------------------
+\newcommand\kenten[2][﹅]{%
+  \directlua{honka.kenten("\luaescapestring{#2}", "\luaescapestring{#1}")}}
+
+% ------------------------------------------------------------------
+% 参见
+% ------------------------------------------------------------------
+\newcommand\miyo[2]{「#1」（#2）を見よ。}
+
+\endinput

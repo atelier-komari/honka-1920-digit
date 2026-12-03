@@ -1,0 +1,5 @@
+project/build/
+# 本地的扫描图分析截图（含影印本页面），不放进公开仓库
+analysis/
+# luatexja-ruby 在当前目录写的辅助文件
+*.ltjruby

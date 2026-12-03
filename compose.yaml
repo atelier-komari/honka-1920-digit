@@ -1,0 +1,16 @@
+name: honka-1920-digit
+
+services:
+  tex:
+    build: .
+    image: honka-1920-digit-tex
+    container_name: honka-1920-digit-builder
+    volumes:
+      - .:/ws
+    environment:
+      TZ: Asia/Tokyo
+    # build.sh 会在 /ws 上调用 git，所以挂载整个仓库，而不只是 ./project
+    working_dir: /ws/project
+    command:
+      - "bash"
+      - "build.sh"
