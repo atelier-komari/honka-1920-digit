@@ -4,4 +4,5 @@
         "editor.suggest.showWords": false,
     },
     "files.eol": "\n",
+    "Lua.workspace.library": [],
 }

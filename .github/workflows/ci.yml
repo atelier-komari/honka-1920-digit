@@ -1,18 +1,13 @@
 name: CI
+# 只手动触发：在 Actions 页面点 Run workflow，或执行 gh workflow run ci.yml。
+# 正式立项后提交频繁，每次推送都构建会白白消耗 GitHub 的资源。
 on:
-  - push
-  - pull_request
   - workflow_dispatch
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # TeX Live 全量镜像解压后约 11 GB，先腾出磁盘空间
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
       - uses: actions/checkout@v7
       - name: Build
         run: |

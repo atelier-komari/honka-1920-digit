@@ -41,11 +41,11 @@ Docker が必要です。リポジトリのルートで次を実行します。
 docker compose run --rm tex
 ```
 
-結果は `project/build/main.pdf` に出ます。初回はイメージの作成から始まります。TeX Live の全部入りイメージを使うので、展開後に約 11 GB あります。
+結果は `project/build/main.pdf` に出ます。初回はイメージの作成から始まります。イメージは TeX Live の basic スキームに日本語関係一式（`collection-langjapanese`）を足したもので、展開後に約 1.7 GB です。
 
 コンテナに入って作業する場合は `bash docker.sh` でシェルに入り、`bash build.sh` を実行します。
 
-GitHub Actions でも push のたびにビルドしています。Actions のページから PDF をダウンロードできます。
+GitHub Actions のビルドは手動実行だけです。push では動きません。Actions のページで Run workflow を押すと、PDF が artifact としてダウンロードできるようになります。
 
 ## フォント
 
