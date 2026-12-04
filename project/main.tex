@@ -4,8 +4,9 @@
 % \honkalayout 切换版面，可选参数是这一版面的起始页码。
 % 左右页按物理页序号定：奇数为左页，偶数为右页。编页码的版面在
 % 页码奇偶与左右页对不上时，自动补一张空白页。
+% 跨版面引用（如索引引用正文的页码）靠 .aux，latexmk 会自动多跑一遍。
 \documentclass{honka}
-\honkaloadlayouts{cover,preface,body}
+\honkaloadlayouts{cover,preface,index,body}
 
 \begin{document}
 
@@ -14,6 +15,11 @@
 
 \honkalayout[1]{preface}
 \input{content/preface}
+
+% 索引在正文之前（原书的“總目次”在上卷卷首），页码另起。
+% 索引里的页码引用正文条目的锚点，第一遍编译时还没有，要编译两遍
+\honkalayout[1]{index}
+\input{content/index}
 
 % 正文页码从 556 起，与手上的扫描页（556、557）对照方便
 \honkalayout[556]{body}

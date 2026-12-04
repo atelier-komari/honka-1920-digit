@@ -1,0 +1,252 @@
+% layouts/index.tex —— 索引版面（原书题为“總目次”，在上卷卷首）
+%
+% 尺寸量自国会图书馆公开的原书扫描（上卷第 10、11 帧），量法和数值见 docs/版式.md。
+% 以下倍数都以正文字号（9.5pt）为 1zw。
+%   单线版框，比正文的大：45.5zw × 73.3zw。框内上下分 8 段，段间细线。
+%   每段竖排 45 行，字号 0.83zw，行距 0.96zw，行长 8.6zw。
+%   每段第一行之前还有一个行位，段底写“頁”，表示行尾的数字是页码。
+%   一条索引一行，排不下时转行，转行缩进 1 字。页码用竖排汉数字加括号，
+%   只在和上一条不同时才排，压到行尾，前面用点线连起。
+%   框外书口一侧每段一个柱：这一段首末两条的柱用键，中间用“＝”。
+%   页码另起，在框外上方、书口一侧。
+%   第一页前 4 段的开头留出 7 个行位，放书名和“總目次”。
+%
+% 索引文件里用到的命令：
+%   \indextitle{书名}{副题}        第一页的标题。写在 \honkalayout{index} 之后、第一条之前
+%   \idxsection{假名}              五十音的分节，黑底白字，占一行
+%   \idx[显示]{读音}{表记}          一条索引。页码取正文条目“读音|表记”的锚点（跨版面引用）；
+%                                   表记里的ルビ可以省略。显示默认是表记，表记为空时是读音
+%   \idxp[显示]{读音}{表记}{页码}   直接给页码的一条，没有锚点可引用时用
+
+% 版面名、每页栏数（段数）、是否编页码
+\honka@newlayout{index}{8}{true}
+
+\RequirePackage{color}
+\newattribute\honka@idxattr
+\honka@idxattr=0
+\directlua{require("layouts/index.lua")}
+
+% 以下长度在 setup 里按正文字号换算
+\newdimen\honka@idx@rule       % 版框线粗
+\newdimen\honka@idx@thin       % 段间线、标题框线粗
+\newdimen\honka@idx@pitch      % 段高（段间线到段间线）
+\newdimen\honka@idx@pad        % 段的上边界到行首
+\newdimen\honka@idx@len        % 行长
+\newdimen\honka@idx@first      % 第一行字心到框外缘右边
+\newdimen\honka@idx@labelx     % “頁”的行位中心到框外缘右边
+\newdimen\honka@idx@labelsize  % “頁”的字号
+\newdimen\honka@idx@reserve    % 首页前 4 段留给标题的宽度（7 个行位）
+\newdimen\honka@idx@boxwd      % 标题框的宽（从框外缘右边量）
+\newdimen\honka@idx@ruleinset  % 段间线两端离框线
+\newdimen\honka@idx@hsize      % 柱的字号
+\newdimen\honka@idx@hgap       % 框外缘到柱
+\newdimen\honka@idx@hdrop      % 段的上边界到柱首字
+\newdimen\honka@idx@nsize      % 页码字号
+\newdimen\honka@idx@ngap       % 页码底边到框顶
+\newdimen\honka@idx@ninset     % 页码从框的书口侧边缘往里缩
+\newdimen\honka@idx@tsize      % 书名字号
+\newdimen\honka@idx@tlen       % 书名均摊的长度
+\newdimen\honka@idx@ttop       % 框顶到书名首字
+\newdimen\honka@idx@ssize      % 副题字号
+\newdimen\honka@idx@stop       % 框顶到副题
+
+\newcount\honka@idx@t
+\newif\ifhonka@idx@title
+\def\honka@idx@last{-1}        % 上一条排出的页码
+\def\honka@idx@hashirasep{＝}
+
+\def\honka@L@index@setup{%
+  \honka@setframe{45.5\zw}{73.3\zw}%
+  \global\honka@idx@rule=0.25\zw
+  \global\honka@idx@thin=0.06\zw
+  \global\honka@idx@pitch=\dimexpr(\honka@frame@ht-2\honka@idx@rule)/8\relax
+  \global\honka@idx@pad=0.4\zw
+  \global\honka@idx@len=8.6\zw
+  \global\honka@idx@first=1.89\zw
+  \global\honka@idx@labelx=0.93\zw
+  \global\honka@idx@labelsize=0.75\zw
+  \global\honka@idx@reserve=6.72\zw
+  \global\honka@idx@boxwd=6.4\zw
+  \global\honka@idx@ruleinset=0.3\zw
+  \global\honka@idx@hsize=0.83\zw
+  \global\honka@idx@hgap=0.3\zw
+  \global\honka@idx@hdrop=1.7\zw
+  \global\honka@idx@nsize=0.8\zw
+  \global\honka@idx@ngap=0.35\zw
+  \global\honka@idx@ninset=0.4\zw
+  \global\honka@idx@tsize=3\zw
+  \global\honka@idx@tlen=28.4\zw
+  \global\honka@idx@ttop=3.3\zw
+  \global\honka@idx@ssize=1.3\zw
+  \global\honka@idx@stop=32\zw
+  \gdef\honka@idx@last{-1}%
+  \honkafont{index}%
+  % 换成索引的字号。此后 \zw 是索引的字宽
+  \honka@setsize{0.83\zw}{0.96\zw}%
+  \global\parindent=\z@
+  \honka@setgrid{\honka@idx@len}{\honka@lines{45}}%
+  \global\honka@col@dx=\dimexpr\honka@idx@first-\topskip\relax
+}
+
+% 收到一段：记下这一段的柱
+\def\honka@L@index@column{%
+  \directlua{honka.idx_collect(255, \the\honka@ncol)}}
+
+% 首页前 4 段要短 7 个行位，给标题让地方
+\def\honka@L@index@next{%
+  \ifhonka@idx@title
+    \ifnum\honka@ncol>\z@ \ifnum\honka@ncol<4
+      \global\vsize=\dimexpr\textheight-\honka@idx@reserve\relax
+    \fi\fi
+  \fi}
+
+\def\honka@L@index@shipped{%
+  \global\honka@idx@titlefalse
+  \directlua{honka.idx_clear()}}
+
+\def\honka@L@index@build{%
+  \honka@nombre@size=\honka@idx@nsize
+  \honka@nombre@gap=\honka@idx@ngap
+  \honka@nombre@inset=\honka@idx@ninset
+  \honka@makepage{%
+    \honka@putsingleframe{\honka@idx@rule}%
+    \honka@idx@each\honka@idx@putrule
+    \honka@idx@each\honka@idx@puttier
+    \honka@idx@each\honka@idx@putlabel
+    \honka@idx@each\honka@idx@puthashira
+    \ifhonka@idx@title \honka@idx@puttitle \fi
+    \honka@putnombre
+  }}
+
+% 对第 1～8 段各执行一次 #1{段号}
+\def\honka@idx@each#1{%
+  \honka@idx@t=\z@
+  \loop\ifnum\honka@idx@t<8
+    \advance\honka@idx@t\@ne
+    \expandafter#1\expandafter{\the\honka@idx@t}%
+  \repeat}
+
+% 第 #1 段的上边界到纸面顶边（在 \dimexpr 里用）
+\def\honka@idx@top#1{\honka@frame@y+\honka@idx@rule+\honka@idx@pitch*\numexpr#1-1\relax}
+% 第 #1 段开头因标题让出的宽度（在 \dimexpr 里用）
+\def\honka@idx@shift#1{%
+  \ifhonka@idx@title\ifnum#1<5 \honka@idx@reserve\else\z@\fi\else\z@\fi}
+
+% 第 #1 段：栏盒子右缘对齐，首行在最右
+\def\honka@idx@puttier#1{%
+  \ifvoid\honka@col{#1}\else
+    \honka@putr{\honka@frame@x+\honka@frame@wd-\honka@col@dx-\honka@idx@shift{#1}}
+      {\honka@idx@top{#1}+\honka@idx@pad}
+      {\hbox{\box\honka@col{#1}}}%
+  \fi}
+
+% 第 #1 段底下的段间线。首页标题旁的几条只画到标题框
+\def\honka@idx@putrule#1{%
+  \ifnum#1<8
+    \honka@putline
+      {\honka@frame@x+\honka@idx@rule+\honka@idx@ruleinset}
+      {\honka@idx@top{#1+1}}
+      {\honka@frame@wd-2\honka@idx@rule-2\honka@idx@ruleinset
+        -\ifhonka@idx@title\ifnum#1<4 (\honka@idx@boxwd-\honka@idx@rule-\honka@idx@ruleinset)\else\z@\fi\else\z@\fi}
+      {\z@}{\honka@idx@thin}%
+  \fi}
+
+% 第 #1 段段底的“頁”
+\def\honka@idx@putlabel#1{%
+  \setbox\z@\hbox{\tate\honka@heavy
+    \fontsize{\honka@idx@labelsize}{\honka@idx@labelsize}\selectfont 頁}%
+  \setbox\z@\hbox{\box\z@}%
+  \honka@putr
+    {\honka@frame@x+\honka@frame@wd-\honka@idx@labelx-\honka@idx@shift{#1}+\wd\z@/2}
+    {\honka@idx@top{#1}+\honka@idx@pitch-\honka@idx@thin-\ht\z@-\dp\z@}
+    {\box\z@}}
+
+% 第 #1 段的柱：框外书口一侧
+\def\honka@idx@puthashira#1{%
+  \setbox\z@\hbox{\tate\honkafont{index}%
+    \fontsize{\honka@idx@hsize}{\honka@idx@hsize}\selectfont
+    \directlua{honka.idx_print(#1)}}%
+  \setbox\z@\hbox{\box\z@}%
+  \ifdim\wd\z@>\z@
+    \if@honka@leftpage
+      \honka@putr{\honka@frame@x-\honka@idx@hgap}
+        {\honka@frame@y+\honka@idx@pitch*\numexpr#1-1\relax+\honka@idx@hdrop}{\box\z@}%
+    \else
+      \honka@put{\honka@frame@x+\honka@frame@wd+\honka@idx@hgap}
+        {\honka@frame@y+\honka@idx@pitch*\numexpr#1-1\relax+\honka@idx@hdrop}{\box\z@}%
+    \fi
+  \fi}
+
+% 首页的标题：框内右上，占前 4 段的开头。书名竖排，副题横排、从右往左读
+\def\honka@idx@puttitle{%
+  \honka@putline{\honka@frame@x+\honka@frame@wd-\honka@idx@boxwd}
+    {\honka@frame@y+\honka@idx@rule}{\z@}{4\honka@idx@pitch}{\honka@idx@thin}%
+  \setbox\z@\hbox{\tate\honka@heavy
+    \fontsize{\honka@idx@tsize}{\honka@idx@tsize}\selectfont
+    \hbox to\honka@idx@tlen{%
+      \directlua{honka.spread("\luaescapestring{\honka@idx@titletext}", "")}}}%
+  \setbox\z@\hbox{\box\z@}%
+  \honka@put{\honka@frame@x+\honka@frame@wd-(\honka@idx@boxwd+\honka@idx@rule)/2-\wd\z@/2}
+    {\honka@frame@y+\honka@idx@ttop}{\box\z@}%
+  \setbox\z@\hbox{\honka@heavy
+    \fontsize{\honka@idx@ssize}{\honka@idx@ssize}\selectfont
+    \directlua{honka.reverse("\luaescapestring{\honka@idx@subtext}")}}%
+  \honka@put{\honka@frame@x+\honka@frame@wd-(\honka@idx@boxwd+\honka@idx@rule)/2-\wd\z@/2}
+    {\honka@frame@y+\honka@idx@stop}{\box\z@}}
+
+\newcommand\indextitle[2]{%
+  \gdef\honka@idx@titletext{#1}%
+  \gdef\honka@idx@subtext{#2}%
+  \global\honka@idx@titletrue
+  \global\vsize=\dimexpr\textheight-\honka@idx@reserve\relax}
+
+% ------------------------------------------------------------------
+% 条目
+% ------------------------------------------------------------------
+% 点线：每半字一个方点
+\def\honka@idx@dots{%
+  \leaders\hbox to.5\zw{\hss\vrule\@width.12\zw\@height.06\zw\@depth.06\zw\hss}}
+
+% #1 显示的文字，#2 读音（柱用），#3 页码（0 表示引用未定义）
+\def\honka@idx@entry#1#2#3{%
+  \par
+  \begingroup
+  \global\honka@idxattr=\directlua{tex.sprint(honka.idx_new("\luaescapestring{#2}"))}\relax
+  \noindent\hangindent=1\zw\hangafter=1
+  #1%
+  \ifnum#3=\honka@idx@last\relax\else
+    \xdef\honka@idx@last{#3}%
+    % 页码压到行尾；排不下时整段点线和页码转到下一行（同索引里常见的写法）
+    \parfillskip=\z@
+    \unskip\nobreak\hskip\z@\@plus1fil\penalty50\hskip\z@\@plus-1fil
+    \hbox{}\nobreak\honka@idx@dots\hskip1.5\zw\@plus1fill\nobreak
+    （\ifnum#3>\z@\directlua{honka.kanjinum(#3)}\else ？\fi）%
+  \fi
+  \par
+  \endgroup}
+
+\def\honka@idx@show#1#2#3{%
+  \if\relax\detokenize{#1}\relax
+    \if\relax\detokenize{#3}\relax #2\else #3\fi
+  \else #1\fi}
+
+\newcommand\idx[3][]{%
+  \edef\honka@idx@key{\directlua{tex.sprint(-2, honka.entry_key(
+    "\luaescapestring{#2}", "\luaescapestring{\detokenize{#3}}"))}}%
+  \honka@getanchor{\honka@idx@key}%
+  \honka@idx@entry{\honka@idx@show{#1}{#2}{#3}}{#2}{\honka@ref@page}}
+
+\newcommand\idxp[4][]{%
+  \honka@idx@entry{\honka@idx@show{#1}{#2}{#3}}{#2}{#4}}
+
+\newcommand\idxsection[1]{%
+  \par
+  \noindent
+  \setbox\z@\hbox{\kern.1\zw\honka@heavy #1\kern.1\zw}%
+  \hbox{%
+    \vrule\@width\wd\z@\@height\dimexpr\ht\z@+.1\zw\relax\@depth\dimexpr\dp\z@+.1\zw\relax
+    \kern-\wd\z@
+    \textcolor{white}{\box\z@}}%
+  \par}
+
+\endinput

@@ -6,6 +6,8 @@
 %   大字（正文段落）：2.11zw，每行 28 字，行距 2.74zw，段首不缩进。
 %   小字（年表等）：1.45zw，每行 40 字，行尾与大字对齐，行距 2.3zw。
 %   框外书口一侧竖排柱（如“本化聖典大辭林例言”），页码在框的书口侧上角。
+%   大字用字体组 prefacelarge，小字用 prefacesmall（见 honka.cls 的“字体”一节）。
+%   这两组的 JFM 让“、”“。”不占格，挂在前一字的右下角（照片如此）。
 %   页码另起（main.tex 里从 1 起）。
 %
 % 前言文件里用到的命令：
@@ -41,6 +43,7 @@
 
 \def\honka@L@preface@setup{%
   \normalsize
+  \honkafont{prefacelarge}%
   \global\honka@pre@small=1.45\zw
   \global\honka@pre@smallskip=2.3\zw
   \global\honka@pre@smallgap=0.5\zw
@@ -118,6 +121,7 @@
   \par
   \vskip\honka@pre@smallgap
   \lineskiplimit=-\maxdimen
+  \honkafont{prefacesmall}%
   \fontsize{\honka@pre@small}{\honka@pre@smallskip}\selectfont
   \leftskip=\dimexpr\hsize-40\zw\relax
 }{\par}

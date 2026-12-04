@@ -25,6 +25,8 @@
   % 从这里起，直到下一个条目，所有字形都带这个条目的编号（供柱使用）
   \global\honka@entryattr=\directlua{tex.sprint(honka.new_entry(
     "\luaescapestring{#2}", "\luaescapestring{#1}"))}\relax
+  % 锚点：索引等其他版面按“读音|表记”引用这个条目所在的页
+  \honka@entryanchor{#2}{#3}%
   \noindent
   {\honka@heavy ■#2}%
   \if\relax\detokenize{#3}\relax\else\hspace{0.5\zw}（#3）\fi

@@ -34,10 +34,20 @@
 ]{jlreq}
 
 % ------------------------------------------------------------------
-% 字体：しっぽり明朝 B1（带墨痕的版本，SIL OFL 1.1）
-%   正文用 SemiBold：影印本里的铅字偏黑，与扫描图对比，SemiBold 的灰度最接近；
+% 字体
+%   原书各级字号的铅字字样不同，所以字体按用途分组，每组一个名字；
+%   版面里用 \honkafont{组名} 切换。用哪套字体只在这一节定，各组可以来自不同的地方：
+%     main          正文（主条目）  しっぽり明朝 B1 SemiBold   fontdasu，构建镜像时下载
+%     heavy         柱、标题        しっぽり明朝 B1 ExtraBold  同上
+%     prefacelarge  前言大字        原ノ味明朝 Medium          TeX Live 自带
+%     prefacesmall  前言小字        IPAex 明朝                 TeX Live 自带
+%     index         索引            暂与 main 相同
+%   prefacelarge、prefacesmall 是占位，只为把“一种用途一种字体”的结构搭起来。
+%   这两组的竖排 JFM 换成 honka-reigenv（jfm-honka-reigenv.lua）：“、”“。”不占格。
+%
+%   main 用 SemiBold：影印本里的铅字偏黑，与扫描图对比，SemiBold 的灰度最接近；
 %   想要清爽一些可以改成 Medium 或 Regular（正文和西文两处一起改）。
-%   标题、柱暂时用同一家族的 ExtraBold 代替原书的粗黑体。
+%   heavy 暂时代替原书的粗黑体。
 % ------------------------------------------------------------------
 \RequirePackage{luatexja-fontspec}
 \setmainjfont{ShipporiMinchoB1}[
@@ -56,6 +66,24 @@
   BoldFont = *-ExtraBold,
 ]
 \newjfontfamily\honka@heavy{ShipporiMinchoB1-ExtraBold.ttf}
+\newjfontfamily\honka@fam@prefacelarge{HaranoAjiMincho-Medium.otf}[
+  TateFeatures = {JFM = honka-reigenv},
+]
+\newjfontfamily\honka@fam@prefacesmall{ipaexm.ttf}[
+  TateFeatures = {JFM = honka-reigenv},
+]
+
+\def\honka@font@main{\normalfont}
+\def\honka@font@heavy{\honka@heavy}
+\def\honka@font@prefacelarge{\honka@fam@prefacelarge}
+\def\honka@font@prefacesmall{\honka@fam@prefacesmall}
+\def\honka@font@index{\normalfont}
+
+% \honkafont{组名}：切换到这一组的字体（只换字样，不换字号）
+\newcommand\honkafont[1]{%
+  \@ifundefined{honka@font@#1}%
+    {\ClassError{honka}{没有字体组“#1”}{字体组在 honka.cls 的“字体”一节定义。}}%
+    {\csname honka@font@#1\endcsname}}
 
 \RequirePackage{luatexja-ruby}
 
@@ -123,7 +151,21 @@
   \xdef\honka@base@parindent{\the\parindent}%
   \xdef\honka@base@maxdepth{\the\maxdepth}%
   \xdef\honka@base@textwidth{\the\textwidth}%
-  \xdef\honka@base@textheight{\the\textheight}}
+  \xdef\honka@base@textheight{\the\textheight}%
+  \xdef\honka@base@framewd{\the\honka@frame@wd}%
+  \xdef\honka@base@frameht{\the\honka@frame@ht}}
+
+% 换版框外缘的大小（#1 宽，#2 高），天头、订口按同样的比例重算。
+% 版框比正文的大或小的版面（如索引），在 setup 里调用
+\def\honka@setframe#1#2{%
+  \global\honka@frame@wd=\dimexpr#1\relax
+  \global\honka@frame@ht=\dimexpr#2\relax
+  \global\honka@margin@top=\dimexpr(\paperheight-\honka@frame@ht)*53/100\relax
+  \global\honka@margin@gutter=\dimexpr(\paperwidth-\honka@frame@wd)*42/100\relax
+  \global\honka@frame@y=\honka@margin@top}
+
+% 恢复正文的版框。\honkalayout 在执行新版面的 setup 之前调用
+\def\honka@baseframe{\honka@setframe{\honka@base@framewd}{\honka@base@frameht}}
 
 % 设版心：#1 = 行长，#2 = 版心的“高”（竖排时是左右方向的宽度）
 \def\honka@setgrid#1#2{%
@@ -169,6 +211,10 @@
 %     \honka@L@foo@column   每收到一栏时执行，这一栏还在 box 255 里，
 %                           栏号是 \honka@ncol（从 1 起）
 %     \honka@L@foo@shipped  物理页输出之后执行，用来清理
+%     \honka@L@foo@next     output routine 结束前执行，此时 \vsize 已恢复成
+%                           \textheight；要让下一栏变短（如索引首页留标题），在这里改
+%
+%   切换版面时，字体、字号先恢复默认，版框恢复正文的大小，然后才执行 setup。
 % ------------------------------------------------------------------
 \newcount\honka@maxcols  % 已分配的栏盒子数
 \newcount\honka@cols     % 当前版面每个物理页的栏数
@@ -221,8 +267,62 @@
     \if@honka@numbered
       \ifodd\numexpr\honka@abspage+\c@page+1\relax \honka@shipblank \fi
     \fi
+    \normalfont\normalsize
+    \honka@baseframe
+    \honka@unanchor
     \honka@L@do{setup}%
   }}
+
+% ------------------------------------------------------------------
+% 锚点（跨版面引用）
+%   \honkaanchor{键} 之后的字形都带着这个锚点，直到下一个锚点或切换版面。
+%   output routine 每收到一栏就扫描一次，键第一次出现的位置写进 .aux：
+%     \honka@anchorloc{键}{页码}{栏号}{版面名}
+%   下一遍编译读入 .aux 后，任何版面都能用 \honkaref{键} 取页码。
+%   页码是那一版面自己的页码，栏号对正文就是段号（1 上、2 中、3 下）。
+%   引用在前、锚点在后（如书前的索引引用正文）也没关系，只是要编译两遍，latexmk 会自动重跑。
+% ------------------------------------------------------------------
+\newattribute\honka@anchorattr
+\def\honka@unanchor{\global\honka@anchorattr=-"7FFFFFFF\relax}
+\honka@unanchor
+
+\def\honka@anchor#1{%
+  \global\honka@anchorattr=\directlua{tex.sprint(honka.new_anchor("\luaescapestring{#1}"))}\relax}
+\let\honkaanchor\honka@anchor
+
+% 正文条目的锚点，键是“读音|表记”（表记去掉ルビ和命令）
+\def\honka@entryanchor#1#2{%
+  \global\honka@anchorattr=\directlua{tex.sprint(honka.new_anchor(honka.entry_key(
+    "\luaescapestring{#1}", "\luaescapestring{\detokenize{#2}}")))}\relax}
+
+% 由 Lua 在 output routine 里调用
+\def\honka@writeanchor#1#2#3#4{%
+  \if@filesw
+    \immediate\write\@auxout{\string\honka@anchorloc{\unexpanded{#1}}{#2}{#3}{#4}}%
+  \fi}
+
+% .aux 里的记录
+\def\honka@anchorloc#1#2#3#4{%
+  \expandafter\gdef\csname honka@anc@#1\endcsname{{#2}{#3}{#4}}}
+
+% \honka@getanchor{键}：把位置取到 \honka@ref@page、\honka@ref@col、\honka@ref@layout。
+% 还没有记录时页码为 0，并发出 LaTeX 的“引用未定义”警告
+\def\honka@getanchor#1{%
+  \@ifundefined{honka@anc@#1}{%
+    \gdef\honka@ref@page{0}\gdef\honka@ref@col{0}\gdef\honka@ref@layout{}%
+    \G@refundefinedtrue
+    \@latex@warning{Reference `#1' on page \thepage\space undefined}%
+  }{%
+    \expandafter\expandafter\expandafter\honka@getanchor@
+      \csname honka@anc@#1\endcsname
+  }}
+\def\honka@getanchor@#1#2#3{%
+  \gdef\honka@ref@page{#1}\gdef\honka@ref@col{#2}\gdef\honka@ref@layout{#3}}
+
+% \honkaref{键}：锚点所在页的页码，竖排汉数字（一〇二）；没有记录时排“？”
+\newcommand\honkaref[1]{%
+  \honka@getanchor{#1}%
+  \ifnum\honka@ref@page>\z@ \directlua{honka.kanjinum(\honka@ref@page)}\else ？\fi}
 
 % ------------------------------------------------------------------
 % output routine：收一栏；凑满当前版面的栏数，拼成一个物理页输出
@@ -234,6 +334,8 @@
       \gdef\honka@layout{}%
     \fi
     \global\advance\honka@ncol\@ne
+    % 这一栏里第一次出现的锚点，记下页码（就是正在拼的这一页的页码）和栏号
+    \directlua{honka.scan_anchors(255, \the\c@page, \the\honka@ncol, "\honka@layout")}%
     \honka@L@do{column}%
     \global\setbox\honka@col\honka@ncol\box\@cclv
     \ifnum\honka@ncol<\honka@cols\else \honka@shippage \fi
@@ -246,6 +348,8 @@
   \fi
   \deadcycles\z@
   \global\vsize\textheight
+  % 第一个 \honkalayout 的 \clearpage 也会进来，那时还没有版面
+  \ifx\honka@layout\@undefined\else \honka@L@do{next}\fi
 }
 
 % 输出不满的当前页
@@ -326,6 +430,13 @@
       tex.sprint(honka.frame_literal(
         \number\honka@frame@wd, \number\honka@frame@ht,
         \number\dimexpr#1\relax, 0, 0, ""))}}}}}
+
+% 直线：从纸面坐标 (#1, #2) 画到 (#1 + #3, #2 + #4)，粗 #5
+\def\honka@putline#1#2#3#4#5{%
+  \honka@put{#1}{#2}{%
+    \hbox{\pdfextension literal{\directlua{
+      tex.sprint(honka.line_literal(
+        \number\dimexpr#3\relax, \number\dimexpr#4\relax, \number\dimexpr#5\relax))}}}}}
 
 % 页码：框外上方，靠书口一侧。
 % 位置由 \honka@nombre@gap、\honka@nombre@inset 定，版面的 build 里可以临时改
